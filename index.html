@@ -1,20 +1,50 @@
-
 <!DOCTYPE html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MediLink+ | Migrant Health Connect</title>
+    <title>MedCare360 | Universal Digital Health Network</title>
+    <meta name="description" content="Unified universal digital healthcare platform connecting citizens, doctors, and public health authorities across India with multilingual care, electronic records, e-prescriptions, and smart surveillance." />
+    <meta property="og:title" content="MedCare360 | Universal Digital Health Network" />
+    <meta property="og:description" content="Unified universal digital healthcare platform connecting citizens, doctors, and public health authorities across India." />
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <style>
+      :root {
+        --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+        --font-mono: 'JetBrains Mono', monospace;
+      }
       body {
-        font-family: 'Inter', sans-serif;
+        font-family: var(--font-sans);
+      }
+      .font-mono, [data-mono] {
+        font-family: var(--font-mono);
       }
       /* Custom styles for scanner */
+      #qr-reader {
+        border: none !important;
+        background: transparent !important;
+      }
+      #qr-reader__scan_region {
+        background: transparent !important;
+      }
       #qr-reader__scan_region video {
-        border-radius: 1rem;
-        object-fit: cover;
+        border-radius: 1rem !important;
+        object-fit: cover !important;
+        background: transparent !important;
+        opacity: 1 !important;
+      }
+      #qr-reader canvas {
+        display: none !important;
+        opacity: 0 !important;
+        visibility: hidden !important;
+      }
+      #qr-reader div, #qr-reader span {
+        background: transparent !important;
+        background-color: transparent !important;
+        border-color: transparent !important;
       }
     </style>
   <script type="importmap">
@@ -31,8 +61,10 @@
   }
 }
 </script>
+<link rel="stylesheet" href="/index.css">
 </head>
-  <body class="bg-gray-50 transition-colors duration-200">
+  <body class="bg-slate-50 text-slate-900 antialiased selection:bg-teal-500 selection:text-white transition-colors duration-150">
     <div id="root"></div>
-  </body>
+  <script type="module" src="/index.tsx"></script>
+</body>
 </html>

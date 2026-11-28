@@ -1,8 +1,11 @@
 {
-  "name": "Copy of Copy of MediLink+",
-  "description": "A comprehensive healthcare platform for migrant workers, bridging the gap between patients, doctors, and government health services across India.",
+  "name": "MedCare360",
+  "description": "Unified universal digital healthcare platform connecting citizens, doctors, and public health authorities across India with multilingual care, electronic records, e-prescriptions, and smart surveillance.",
   "requestFramePermissions": [
     "microphone",
     "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
   ]
 }

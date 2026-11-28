@@ -1,293 +1,513 @@
-
 import React, { useState, useEffect } from 'react';
 import { 
-  BarChart, 
-  Bar, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
-  ResponsiveContainer,
-  Cell
-} from 'recharts';
-import { 
-  Users, 
-  Stethoscope, 
   Activity, 
   MapPin, 
   Search, 
-  Globe, 
-  Download,
-  ExternalLink,
-  ChevronRight,
-  Info,
-  User,
+  ShieldAlert, 
+  CheckCircle2, 
+  AlertCircle,
   Phone,
-  Home,
-  ShieldAlert
+  Building,
+  User,
+  Heart,
+  FileText,
+  Filter,
+  Eye,
+  Globe,
+  Trash2,
+  X,
+  UserPlus,
+  Mail,
+  ShieldCheck,
+  FileCheck,
+  Download,
+  Stethoscope,
+  TrendingUp,
+  AlertTriangle,
+  BellRing
 } from 'lucide-react';
-import { PortalLayout } from './SharedUI';
-import { Theme, MigrantProfile, DoctorProfile } from '../types';
+import { PortalLayout, SafeDocumentPreviewer } from './SharedUI';
+import { Theme, CitizenProfile, DoctorProfile, Consultation, DiseaseOutbreak, EmergencySOSAlert } from '../types';
+import { Logo } from './Logo';
 
-interface GovernmentPortalProps { theme: Theme; toggleTheme: () => void; onLogout: () => void; }
+interface GovernmentPortalProps { 
+  theme: Theme; 
+  toggleTheme: () => void; 
+  onLogout: () => void; 
+}
+
+const DEFAULT_CITIZENS: CitizenProfile[] = [
+  {
+    id: 'MED-884920',
+    name: 'Ramesh Kumar',
+    age: 32,
+    nativeState: 'Bihar',
+    nativeCity: 'Patna',
+    residingCity: 'Kochi, Kerala',
+    exactAddress: 'Marine Drive, Kochi, Kerala 682031',
+    latitude: 9.981635,
+    longitude: 76.275812,
+    aadharNo: '8934-2901-4821',
+    dob: '1992-04-12',
+    contactNumber: '9876543210',
+    mobileNumber: '9876543210',
+    emergencyMobileNumber: '9876543219',
+    bloodGroup: 'B+',
+    medicalReports: [],
+    username: 'ramesh',
+    password: 'password123'
+  },
+  {
+    id: 'MED-123456',
+    name: 'Rajesh Kumar',
+    age: 32,
+    nativeState: 'Bihar',
+    nativeCity: 'Patna',
+    residingCity: 'Chennai, Tamil Nadu',
+    exactAddress: 'Apollo Hospital Rd, Thousand Lights West, Chennai 600006',
+    latitude: 13.06042,
+    longitude: 80.24958,
+    aadharNo: '1234-5678-9012',
+    dob: '1992-05-15',
+    contactNumber: '9876543210',
+    mobileNumber: '9876543210',
+    emergencyMobileNumber: '9123456789',
+    bloodGroup: 'O+',
+    medicalReports: [],
+    username: 'rajesh',
+    password: 'password123'
+  },
+  {
+    id: 'MED-771239',
+    name: 'Pooja Verma',
+    age: 27,
+    nativeState: 'Uttar Pradesh',
+    nativeCity: 'Varanasi',
+    residingCity: 'Bengaluru, Karnataka',
+    exactAddress: 'Indiranagar 100ft Rd, Bengaluru 560038',
+    latitude: 12.978369,
+    longitude: 77.640835,
+    aadharNo: '4452-1923-8812',
+    dob: '1997-09-21',
+    contactNumber: '9811223344',
+    mobileNumber: '9811223344',
+    emergencyMobileNumber: '9811223300',
+    bloodGroup: 'A+',
+    medicalReports: [],
+    username: 'pooja',
+    password: 'password123'
+  }
+];
+
+const DEFAULT_OUTBREAKS: DiseaseOutbreak[] = [
+  {
+    id: 'OUT-101',
+    locality: 'Ernakulam Harbor & Marine Drive',
+    city: 'Kochi',
+    disease: 'Dengue Fever Serotype 2',
+    affectedCount: 28,
+    addressQuery: 'Kochi Marine Drive',
+    status: 'CRITICAL_OUTBREAK',
+    lastUpdated: 'Today'
+  },
+  {
+    id: 'OUT-102',
+    locality: 'Thousand Lights West',
+    city: 'Chennai',
+    disease: 'Seasonal Influenza (H3N2)',
+    affectedCount: 19,
+    addressQuery: 'Thousand Lights Chennai',
+    status: 'WARNING',
+    lastUpdated: 'Yesterday'
+  },
+  {
+    id: 'OUT-103',
+    locality: 'Whitefield Corridor',
+    city: 'Bengaluru',
+    disease: 'Gastroenteritis Cluster',
+    affectedCount: 14,
+    addressQuery: 'Whitefield Bengaluru',
+    status: 'MONITORING',
+    lastUpdated: '3 days ago'
+  }
+];
 
 export const GovernmentPortal: React.FC<GovernmentPortalProps> = ({ theme, toggleTheme, onLogout }) => {
-  const [activeView, setActiveView] = useState('main');
   const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [searchId, setSearchId] = useState('');
-  const [selectedPatient, setSelectedPatient] = useState<MigrantProfile | null>(null);
-  const [stats, setStats] = useState({ patients: 0, doctors: 0, consultations: 0 });
-  const [allPatients, setAllPatients] = useState<MigrantProfile[]>([]);
-  const [allDoctors, setAllDoctors] = useState<DoctorProfile[]>([]);
+  const [activeView, setActiveView] = useState('main');
+  const [activeTab, setActiveTab] = useState<'surveillance' | 'citizens' | 'doctors' | 'emergency'>('surveillance');
+  
+  const [citizens, setCitizens] = useState<CitizenProfile[]>([]);
+  const [doctors, setDoctors] = useState<DoctorProfile[]>([]);
+  const [outbreaks, setOutbreaks] = useState<DiseaseOutbreak[]>(DEFAULT_OUTBREAKS);
+  const [sosAlerts, setSosAlerts] = useState<EmergencySOSAlert[]>([]);
+  
+  const [searchCitizen, setSearchCitizen] = useState('');
+  const [filterState, setFilterState] = useState('ALL');
 
   useEffect(() => {
-    const migrants = JSON.parse(localStorage.getItem('mock_migrants') || '[]');
-    const doctors = JSON.parse(localStorage.getItem('mock_doctors') || '[]');
-    const consultations = JSON.parse(localStorage.getItem('mock_consultations') || '[]');
-    
-    setAllPatients(migrants);
-    setAllDoctors(doctors);
-    setStats({ 
-      patients: migrants.length, 
-      doctors: doctors.length, 
-      consultations: consultations.length 
-    });
-  }, [activeView]);
-
-  const handleLogin = (e: React.FormEvent) => {
-    e.preventDefault();
-    const target = e.target as any;
-    if (target.username.value === 'gov_admin' && target.password.value === 'admin_password') {
-      setIsLoggedIn(true);
-      setActiveView('main');
+    // 1. Initialize citizens
+    const stored = JSON.parse(localStorage.getItem('mock_migrants') || '[]');
+    if (stored.length === 0) {
+      localStorage.setItem('mock_migrants', JSON.stringify(DEFAULT_CITIZENS));
+      setCitizens(DEFAULT_CITIZENS);
     } else {
-      alert("Invalid Admin Credentials.");
+      setCitizens(stored);
+    }
+
+    // 2. Initialize doctors
+    const storedDocs = JSON.parse(localStorage.getItem('mock_doctors') || '[]');
+    setDoctors(storedDocs);
+
+    // 3. Load SOS alerts
+    loadAlerts();
+  }, []);
+
+  const loadAlerts = () => {
+    const alerts: EmergencySOSAlert[] = JSON.parse(localStorage.getItem('medcare360_sos_alerts') || '[]');
+    setSosAlerts(alerts);
+  };
+
+  const handleLoginSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const pass = (e.currentTarget as any).password?.value?.trim();
+    if (pass === 'admin123' || pass === 'password123') {
+      setIsLoggedIn(true);
+    } else {
+      alert("Invalid administrative password. Try 'admin123' for demo access.");
     }
   };
 
-  const handleSearchPatient = () => {
-    const query = searchId.trim().toUpperCase();
-    if (!query) return;
-    const migrants = JSON.parse(localStorage.getItem('mock_migrants') || '[]');
-    const found = migrants.find((m: any) => 
-      m.id.toUpperCase() === query || 
-      (m.aadharNo && m.aadharNo.replace(/-/g, '') === query.replace(/-/g, ''))
-    );
-    if (found) { 
-      setSelectedPatient(found); 
-    } else { 
-      alert(`No registered migrant found with ID: ${query}`); 
-      setSelectedPatient(null); 
-    }
-  };
+  const filteredCitizens = citizens.filter(c => {
+    const matchesSearch = c.name.toLowerCase().includes(searchCitizen.toLowerCase()) ||
+                          c.id.toLowerCase().includes(searchCitizen.toLowerCase()) ||
+                          c.residingCity.toLowerCase().includes(searchCitizen.toLowerCase());
+    const matchesState = filterState === 'ALL' || c.nativeState === filterState;
+    return matchesSearch && matchesState;
+  });
 
-  const chartData = [
-    { name: 'Migrants', value: stats.patients, color: '#3b82f6' },
-    { name: 'Doctors', value: stats.doctors, color: '#10b981' },
-    { name: 'Consults', value: stats.consultations, color: '#f59e0b' },
-  ];
+  const uniqueStates = Array.from(new Set(citizens.map(c => c.nativeState))).filter(Boolean);
 
   if (!isLoggedIn) {
     return (
-      <div className={`min-h-screen flex flex-col items-center justify-center p-6 ${theme === 'dark' ? 'bg-slate-900 text-white' : 'bg-gray-50 text-slate-900'}`}>
-        <div className="max-w-md w-full bg-white dark:bg-slate-800 rounded-3xl p-8 shadow-xl border border-gray-100 dark:border-slate-700">
-          <div className="flex justify-center mb-8"><div className="p-4 bg-amber-100 dark:bg-amber-900/30 rounded-2xl text-amber-600"><Globe className="w-10 h-10" /></div></div>
-          <h2 className="text-3xl font-bold text-center mb-2 text-slate-900 dark:text-white">Central Admin</h2>
-          <div className="mb-6 p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-800 rounded-2xl text-xs">
-            <p className="font-bold text-amber-700 dark:text-amber-300 mb-1">Demo Credentials</p>
-            <p className="opacity-70">User: <span className="font-bold">gov_admin</span> | Pass: <span className="font-bold">admin_password</span></p>
+      <div className={`min-h-screen transition-colors duration-150 ${theme === 'dark' ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'}`}>
+        <header className={`sticky top-0 z-40 border-b backdrop-blur-md ${theme === 'dark' ? 'border-slate-800 bg-slate-900/90' : 'border-slate-200 bg-white/95'}`}>
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <button onClick={onLogout} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300">
+                <X className="w-5 h-5" />
+              </button>
+              <Logo size="sm" showTagline={false} />
+            </div>
+            <span className="text-xs font-semibold text-slate-500">Ministry of Health & Public Surveillance</span>
           </div>
-          <form onSubmit={handleLogin} className="space-y-4">
-            <input name="username" placeholder="Admin ID" required className="w-full p-3 rounded-xl border bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-gray-200 dark:border-slate-700 outline-none focus:ring-2 focus:ring-amber-500 shadow-sm" />
-            <input name="password" type="password" placeholder="Access Token" required className="w-full p-3 rounded-xl border bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-gray-200 dark:border-slate-700 outline-none focus:ring-2 focus:ring-amber-500 shadow-sm" />
-            <button type="submit" className="w-full py-4 bg-amber-600 text-white rounded-2xl font-bold shadow-lg shadow-amber-500/20">Authenticate</button>
-          </form>
+        </header>
+
+        <div className="max-w-md mx-auto px-4 py-16">
+          <div className={`p-6 sm:p-8 rounded-2xl border ${theme === 'dark' ? 'border-slate-800 bg-slate-900' : 'border-slate-200 bg-white shadow-sm'}`}>
+            <div className="mb-6">
+              <span className="text-xs font-semibold text-teal-600 dark:text-teal-400 uppercase tracking-wider">Health Surveillance Console</span>
+              <h2 className="text-xl font-bold text-slate-900 dark:text-white mt-1">Public Health Authority</h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Epidemic heatmaps, disease clusters, and national practitioner oversight</p>
+            </div>
+
+            <form onSubmit={handleLoginSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Administrative Credential</label>
+                <input
+                  name="adminId"
+                  type="text"
+                  required
+                  defaultValue="gov_director"
+                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-teal-500 font-mono"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Security Token / Password</label>
+                <input
+                  name="password"
+                  type="password"
+                  required
+                  defaultValue="admin123"
+                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-teal-500"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 text-xs font-semibold rounded-lg transition"
+              >
+                Enter Health Surveillance Console
+              </button>
+
+              <div className="pt-2 text-center">
+                <p className="text-[11px] text-slate-500">
+                  Demo Pass: <span className="font-mono text-teal-600 dark:text-teal-400 font-semibold">admin123</span>
+                </p>
+              </div>
+            </form>
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <PortalLayout title="Government Portal" portalType="GOVERNMENT" theme={theme} toggleTheme={toggleTheme} onLogout={onLogout} activeView={activeView} setActiveView={setActiveView} userName="Admin Officer">
-      <div className="space-y-8">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div onClick={() => setActiveView('patients')} className={`p-6 rounded-3xl border cursor-pointer hover:shadow-md transition-all ${theme === 'dark' ? 'bg-slate-800/50 border-slate-700' : 'bg-white border-gray-100 shadow-sm'}`}>
-            <p className="text-[10px] font-black uppercase opacity-40 mb-1">Total Migrants</p>
-            <p className="text-3xl font-black text-blue-600">{stats.patients}</p>
-          </div>
-          <div onClick={() => setActiveView('doctors')} className={`p-6 rounded-3xl border cursor-pointer hover:shadow-md transition-all ${theme === 'dark' ? 'bg-slate-800/50 border-slate-700' : 'bg-white border-gray-100 shadow-sm'}`}>
-            <p className="text-[10px] font-black uppercase opacity-40 mb-1">Verified Doctors</p>
-            <p className="text-3xl font-black text-emerald-600">{stats.doctors}</p>
-          </div>
-          <div className={`p-6 rounded-3xl border ${theme === 'dark' ? 'bg-slate-800/50 border-slate-700' : 'bg-white border-gray-100 shadow-sm'}`}>
-            <p className="text-[10px] font-black uppercase opacity-40 mb-1">Total Consultations</p>
-            <p className="text-3xl font-black text-amber-600">{stats.consultations}</p>
-          </div>
+    <PortalLayout
+      title="Public Health Authority"
+      portalType="GOVERNMENT"
+      theme={theme}
+      toggleTheme={toggleTheme}
+      onLogout={() => setIsLoggedIn(false)}
+      activeView={activeView}
+      setActiveView={setActiveView}
+      userName="Dir. Public Health"
+    >
+      {/* KPI METRIC STRIP (Anti-Slop: single flat row, tabular numbers) */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <div className={`p-4 rounded-xl border ${theme === 'dark' ? 'border-slate-800 bg-slate-900/60' : 'border-slate-200 bg-white'}`}>
+          <span className="text-[11px] text-slate-500 block">Registered Citizens</span>
+          <p className="text-xl font-bold text-slate-900 dark:text-white tabular-nums mt-1">{citizens.length}</p>
+          <span className="text-[10px] text-teal-600 dark:text-teal-400 font-medium">National Health IDs</span>
         </div>
 
-        {activeView === 'main' ? (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            <div className={`p-8 rounded-3xl border ${theme === 'dark' ? 'bg-slate-800/50 border-slate-700' : 'bg-white border-gray-100 shadow-sm'}`}>
-              <h4 className="text-xl font-bold mb-6 flex items-center gap-2"><MapPin className="text-amber-500" /> Migrant Tracking System</h4>
-              <div className="flex gap-2 mb-2">
-                <input value={searchId} onChange={e => setSearchId(e.target.value)} placeholder="Search Patient ID (e.g. MED-123456)" className="flex-1 p-3 rounded-xl border bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-gray-300 dark:border-slate-700 outline-none focus:ring-2 focus:ring-amber-500 shadow-sm" />
-                <button onClick={handleSearchPatient} className="px-6 bg-amber-600 text-white rounded-xl font-bold hover:bg-amber-700 transition-colors">Trace Location</button>
-              </div>
-              <div className="mb-6 text-[11px] opacity-60 flex items-center gap-2 text-slate-600 dark:text-slate-400"><Info className="w-3 h-3" /> Search "MED-123456" to see the Demo Patient details.</div>
-              
-              {selectedPatient ? (
-                <div className="animate-in fade-in slide-in-from-bottom-2 duration-300 space-y-6">
-                  {/* Comprehensive Profile Info */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="flex items-start gap-3 p-4 bg-blue-50/50 dark:bg-slate-900/50 rounded-2xl border border-blue-100 dark:border-slate-800">
-                      <div className="w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center font-bold text-white shrink-0">{selectedPatient.name[0]}</div>
-                      <div>
-                        <p className="font-bold text-sm text-slate-900 dark:text-white">{selectedPatient.name}</p>
-                        <p className="text-[10px] font-mono text-slate-500 dark:text-slate-400">ID: {selectedPatient.id}</p>
-                        <p className="text-[10px] text-slate-500 mt-1 uppercase font-bold">Aadhar: {selectedPatient.aadharNo}</p>
-                      </div>
-                    </div>
-                    <div className="p-4 bg-emerald-50/50 dark:bg-slate-900/50 rounded-2xl border border-emerald-100 dark:border-slate-800 space-y-2">
-                      <div className="flex items-center gap-2 text-[10px] font-bold opacity-60"><Phone className="w-3 h-3" /> CONTACT DETAILS</div>
-                      <p className="text-xs font-semibold">Primary: {selectedPatient.contactNumber || selectedPatient.mobileNumber || "N/A"}</p>
-                      <p className="text-xs font-semibold text-red-600 flex items-center gap-1"><ShieldAlert className="w-3 h-3" /> Emergency: {selectedPatient.emergencyMobileNumber || "N/A"}</p>
-                    </div>
-                  </div>
+        <div className={`p-4 rounded-xl border ${theme === 'dark' ? 'border-slate-800 bg-slate-900/60' : 'border-slate-200 bg-white'}`}>
+          <span className="text-[11px] text-slate-500 block">Active Outbreak Clusters</span>
+          <p className="text-xl font-bold text-red-600 dark:text-red-400 tabular-nums mt-1">{outbreaks.length}</p>
+          <span className="text-[10px] text-slate-500">Monitored Localities</span>
+        </div>
 
-                  <div className="p-4 bg-gray-50 dark:bg-slate-900/50 rounded-2xl border border-gray-100 dark:border-slate-800">
-                    <div className="grid grid-cols-2 gap-4 text-xs">
-                      <div>
-                        <span className="opacity-50 uppercase text-[9px] font-black block mb-1">Native Region</span>
-                        <div className="flex items-center gap-1 font-bold"><Home className="w-3 h-3 text-blue-500" /> {selectedPatient.nativeCity}, {selectedPatient.nativeState}</div>
-                      </div>
-                      <div>
-                        <span className="opacity-50 uppercase text-[9px] font-black block mb-1">Current Residence</span>
-                        <div className="flex items-center gap-1 font-bold"><MapPin className="w-3 h-3 text-red-500" /> {selectedPatient.residingCity}</div>
-                      </div>
-                    </div>
-                  </div>
+        <div className={`p-4 rounded-xl border ${theme === 'dark' ? 'border-slate-800 bg-slate-900/60' : 'border-slate-200 bg-white'}`}>
+          <span className="text-[11px] text-slate-500 block">Verified Practitioners</span>
+          <p className="text-xl font-bold text-slate-900 dark:text-white tabular-nums mt-1">{doctors.length}</p>
+          <span className="text-[10px] text-slate-500">Board Registered</span>
+        </div>
 
-                  {/* High Visibility Map View */}
-                  <div className="aspect-video rounded-3xl bg-blue-50/50 dark:bg-slate-950 border-4 border-white dark:border-slate-800 flex items-center justify-center relative overflow-hidden shadow-2xl">
-                    <div className="absolute inset-0 opacity-10 pointer-events-none" style={{ backgroundImage: 'radial-gradient(#3b82f6 1px, transparent 1px)', backgroundSize: '30px 30px' }}></div>
-                    <div className="absolute inset-0 bg-gradient-to-tr from-blue-600/10 via-transparent to-transparent"></div>
-                    
-                    {/* Visual representation of a target map location */}
-                    <div className="relative">
-                       <div className="absolute -inset-4 bg-red-500/20 rounded-full animate-ping"></div>
-                       <MapPin className="w-16 h-16 text-red-600 drop-shadow-[0_10px_10px_rgba(0,0,0,0.3)] z-10" />
-                    </div>
-                    
-                    <div className="absolute bottom-6 left-6 right-6 flex justify-between items-end">
-                      <div className="bg-white/95 dark:bg-slate-800/95 backdrop-blur p-4 rounded-2xl shadow-2xl border border-gray-100 dark:border-slate-700 min-w-[150px]">
-                         <p className="text-[10px] font-black text-slate-400 uppercase tracking-tighter mb-1">GPS COORDS (TRACED)</p>
-                         <p className="text-xs font-mono font-bold text-slate-800 dark:text-blue-400">LAT: 12.9716 N</p>
-                         <p className="text-xs font-mono font-bold text-slate-800 dark:text-blue-400">LNG: 77.5946 E</p>
-                         <p className="text-[9px] mt-2 italic text-emerald-600 font-bold">● Active Residing Sync</p>
-                      </div>
-                      <a 
-                        href={`https://www.google.com/maps/search/${encodeURIComponent(selectedPatient.residingCity + " " + selectedPatient.name)}`} 
-                        target="_blank" 
-                        className="bg-amber-600 hover:bg-amber-700 text-white px-6 py-4 rounded-2xl text-sm font-black shadow-xl flex items-center gap-2 transition-all hover:scale-105 active:scale-95"
-                      >
-                        Launch Google Maps <ExternalLink className="w-4 h-4" />
-                      </a>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="flex flex-col items-center justify-center h-80 opacity-20 border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-3xl">
-                   <Search className="w-16 h-16 mb-4" />
-                   <p className="font-bold text-lg text-center px-8">No tracing session active.<br/><span className="text-sm font-normal">Enter a Patient ID or Aadhar number above to start.</span></p>
-                </div>
-              )}
-            </div>
+        <div className={`p-4 rounded-xl border ${theme === 'dark' ? 'border-slate-800 bg-slate-900/60' : 'border-slate-200 bg-white'}`}>
+          <span className="text-[11px] text-slate-500 block">Active SOS Signals</span>
+          <p className="text-xl font-bold text-amber-600 dark:text-amber-400 tabular-nums mt-1">
+            {sosAlerts.filter(a => a.status === 'ACTIVE').length}
+          </p>
+          <span className="text-[10px] text-slate-500">Realtime Distress Calls</span>
+        </div>
+      </div>
 
-            <div className={`p-8 rounded-3xl border ${theme === 'dark' ? 'bg-slate-800/50 border-slate-700' : 'bg-white border-gray-100 shadow-sm'}`}>
-              <h4 className="text-xl font-bold mb-6">Regional Health Metrics</h4>
-              <div className="h-72">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={chartData}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={theme === 'dark' ? '#334155' : '#e2e8f0'} />
-                    <XAxis dataKey="name" tick={{fill: theme === 'dark' ? '#94a3b8' : '#64748b', fontSize: 12}} />
-                    <YAxis hide />
-                    <Tooltip 
-                      contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 25px rgba(0,0,0,0.1)', backgroundColor: theme === 'dark' ? '#1e293b' : 'white' }} 
-                    />
-                    <Bar dataKey="value" radius={[12, 12, 0, 0]}>
-                      {chartData.map((e, i) => <Cell key={i} fill={e.color} />)}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-              <div className="mt-8 pt-8 border-t dark:border-slate-800">
-                 <h5 className="text-xs font-black text-slate-400 uppercase mb-4">Quick Insights</h5>
-                 <div className="space-y-3">
-                    <div className="flex justify-between items-center text-sm font-bold">
-                       <span>Total Registrations</span>
-                       <span className="text-blue-600">{stats.patients}</span>
-                    </div>
-                    <div className="flex justify-between items-center text-sm font-bold">
-                       <span>Medical Capacity</span>
-                       <span className="text-emerald-600">{stats.doctors} Doctors</span>
-                    </div>
-                 </div>
+      {/* TABS */}
+      <div className="flex items-center gap-1 p-1 mb-6 bg-slate-200/60 dark:bg-slate-900 rounded-xl w-fit border border-slate-200 dark:border-slate-800 text-xs font-medium">
+        <button
+          onClick={() => setActiveTab('surveillance')}
+          className={`px-3.5 py-1.5 rounded-lg transition-colors whitespace-nowrap ${activeTab === 'surveillance' ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm font-semibold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'}`}
+        >
+          Outbreak Surveillance
+        </button>
+        <button
+          onClick={() => setActiveTab('citizens')}
+          className={`px-3.5 py-1.5 rounded-lg transition-colors whitespace-nowrap ${activeTab === 'citizens' ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm font-semibold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'}`}
+        >
+          Citizen Registry ({citizens.length})
+        </button>
+        <button
+          onClick={() => setActiveTab('doctors')}
+          className={`px-3.5 py-1.5 rounded-lg transition-colors whitespace-nowrap ${activeTab === 'doctors' ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm font-semibold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'}`}
+        >
+          Medical Officers ({doctors.length})
+        </button>
+        <button
+          onClick={() => setActiveTab('emergency')}
+          className={`px-3.5 py-1.5 rounded-lg transition-colors whitespace-nowrap ${activeTab === 'emergency' ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm font-semibold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'}`}
+        >
+          SOS Distress Broadcasts ({sosAlerts.length})
+        </button>
+      </div>
+
+      {/* TAB 1: OUTBREAK SURVEILLANCE */}
+      {activeTab === 'surveillance' && (
+        <div className="space-y-6">
+          <div className={`p-6 rounded-2xl border ${theme === 'dark' ? 'border-slate-800 bg-slate-900/60' : 'border-slate-200 bg-white'}`}>
+            <div className="flex justify-between items-center pb-4 border-b border-slate-200 dark:border-slate-800 mb-4">
+              <div>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">Active Epidemiological Clusters</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">High-density surveillance for vector-borne and communicable illnesses</p>
               </div>
             </div>
-          </div>
-        ) : activeView === 'patients' ? (
-          <div className={`p-8 rounded-3xl border animate-in slide-in-from-bottom duration-500 ${theme === 'dark' ? 'bg-slate-800/50 border-slate-700' : 'bg-white border-gray-100 shadow-sm'}`}>
-            <h4 className="text-2xl font-black mb-8">Registered Migrant Directory</h4>
+
             <div className="overflow-x-auto">
-              <table className="w-full text-left">
+              <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b dark:border-slate-800 text-[10px] uppercase font-black opacity-40">
-                    <th className="pb-4">Name & ID</th>
-                    <th className="pb-4">Location (Residing)</th>
-                    <th className="pb-4">Native City</th>
-                    <th className="pb-4">Contact</th>
-                    <th className="pb-4">Aadhar</th>
+                  <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500">
+                    <th className="pb-2.5 font-semibold">Cluster Code</th>
+                    <th className="pb-2.5 font-semibold">City / Locality</th>
+                    <th className="pb-2.5 font-semibold">Condition</th>
+                    <th className="pb-2.5 font-semibold text-right">Confirmed Cases</th>
+                    <th className="pb-2.5 font-semibold text-right">Risk Level</th>
+                    <th className="pb-2.5 font-semibold text-right">Updated</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y dark:divide-slate-800">
-                  {allPatients.map(p => (
-                    <tr key={p.id} className="group hover:bg-gray-50 dark:hover:bg-slate-900/50 transition-colors">
-                      <td className="py-4">
-                        <p className="font-bold text-sm text-slate-900 dark:text-white">{p.name}</p>
-                        <p className="text-[10px] font-mono text-slate-400">{p.id}</p>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+                  {outbreaks.map(o => (
+                    <tr key={o.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors">
+                      <td className="py-3 font-mono font-medium text-slate-700 dark:text-slate-300">{o.id}</td>
+                      <td className="py-3 font-semibold text-slate-900 dark:text-white">{o.locality}, {o.city}</td>
+                      <td className="py-3 text-slate-700 dark:text-slate-300">{o.disease}</td>
+                      <td className="py-3 font-mono font-bold text-slate-900 dark:text-white text-right tabular-nums">{o.affectedCount}</td>
+                      <td className="py-3 text-right">
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
+                          o.status === 'CRITICAL_OUTBREAK' 
+                            ? 'bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800/60'
+                            : o.status === 'WARNING'
+                            ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-800/60'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                        }`}>
+                          {o.status.replace('_', ' ')}
+                        </span>
                       </td>
-                      <td className="py-4 text-sm font-semibold text-red-600">{p.residingCity}</td>
-                      <td className="py-4 text-sm">{p.nativeCity || "N/A"}</td>
-                      <td className="py-4 text-sm font-mono">{p.contactNumber || p.mobileNumber || "N/A"}</td>
-                      <td className="py-4 text-xs opacity-60">{p.aadharNo}</td>
+                      <td className="py-3 text-slate-500 text-right">{o.lastUpdated}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <button onClick={() => setActiveView('main')} className="mt-8 text-blue-600 font-bold flex items-center gap-2">← Back to Dashboard</button>
           </div>
-        ) : (
-          <div className={`p-8 rounded-3xl border animate-in slide-in-from-bottom duration-500 ${theme === 'dark' ? 'bg-slate-800/50 border-slate-700' : 'bg-white border-gray-100 shadow-sm'}`}>
-            <h4 className="text-2xl font-black mb-8">Medical Staff Ledger</h4>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {allDoctors.map(d => (
-                <div key={d.id} className="p-6 rounded-2xl bg-gray-50 dark:bg-slate-900/50 border border-gray-100 dark:border-slate-800 flex justify-between items-center">
+        </div>
+      )}
+
+      {/* TAB 2: CITIZEN REGISTRY */}
+      {activeTab === 'citizens' && (
+        <div className={`p-6 rounded-2xl border space-y-4 ${theme === 'dark' ? 'border-slate-800 bg-slate-900/60' : 'border-slate-200 bg-white'}`}>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-slate-200 dark:border-slate-800">
+            <div>
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">National Citizen Health Registry</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Comprehensive citizen roster with portable health cards</p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                placeholder="Search citizen or city..."
+                value={searchCitizen}
+                onChange={e => setSearchCitizen(e.target.value)}
+                className="px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-teal-500"
+              />
+
+              <select
+                value={filterState}
+                onChange={e => setFilterState(e.target.value)}
+                className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-teal-500"
+              >
+                <option value="ALL" className="bg-white dark:bg-slate-900">All States</option>
+                {uniqueStates.map(s => (
+                  <option key={s} value={s} className="bg-white dark:bg-slate-900">{s}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500">
+                  <th className="pb-2.5 font-semibold">Health ID</th>
+                  <th className="pb-2.5 font-semibold">Citizen Name</th>
+                  <th className="pb-2.5 font-semibold">Age</th>
+                  <th className="pb-2.5 font-semibold">Blood</th>
+                  <th className="pb-2.5 font-semibold">Jurisdiction</th>
+                  <th className="pb-2.5 font-semibold">Contact</th>
+                  <th className="pb-2.5 font-semibold">Emergency SOS</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+                {filteredCitizens.map(c => (
+                  <tr key={c.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors">
+                    <td className="py-3 font-mono font-medium text-teal-600 dark:text-teal-400">{c.id}</td>
+                    <td className="py-3 font-semibold text-slate-900 dark:text-white">{c.name}</td>
+                    <td className="py-3 tabular-nums">{c.age}</td>
+                    <td className="py-3 font-bold text-red-600 dark:text-red-400">{c.bloodGroup}</td>
+                    <td className="py-3 text-slate-700 dark:text-slate-300">{c.residingCity}</td>
+                    <td className="py-3 font-mono text-slate-600 dark:text-slate-400">{c.contactNumber || c.mobileNumber}</td>
+                    <td className="py-3 font-mono text-red-600 dark:text-red-400 font-semibold">{c.emergencyMobileNumber}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: DOCTORS */}
+      {activeTab === 'doctors' && (
+        <div className={`p-6 rounded-2xl border space-y-4 ${theme === 'dark' ? 'border-slate-800 bg-slate-900/60' : 'border-slate-200 bg-white'}`}>
+          <div className="pb-3 border-b border-slate-200 dark:border-slate-800">
+            <h3 className="text-base font-bold text-slate-900 dark:text-white">Registered Healthcare Practitioners</h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Physicians accredited to issue electronic prescriptions</p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+            {doctors.map(d => (
+              <div key={d.id} className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 space-y-2">
+                <div className="flex items-start justify-between">
                   <div>
-                    <p className="font-bold text-slate-900 dark:text-white">{d.name}</p>
-                    <p className="text-xs opacity-50">{d.specialization}</p>
+                    <h4 className="text-xs font-bold text-slate-900 dark:text-white">{d.name}</h4>
+                    <p className="text-[11px] text-teal-600 dark:text-teal-400 font-medium">{d.specialization}</p>
                   </div>
-                  <div className="text-right">
-                    <p className="text-emerald-600 font-black text-xl">{d.patientsTreated}</p>
-                    <p className="text-[10px] uppercase font-bold opacity-40">Consultations</p>
+                  <span className="font-mono text-[10px] text-slate-400">{d.id}</span>
+                </div>
+                <div className="text-[11px] text-slate-500 space-y-1 pt-1 border-t border-slate-200 dark:border-slate-700/60">
+                  <p>Consultations Conducted: <strong className="font-mono tabular-nums text-slate-800 dark:text-slate-200">{d.patientsTreated || 0}</strong></p>
+                  <p>Contact: <span className="font-mono">{d.contactNumber || 'N/A'}</span></p>
+                  <p className="truncate">Facility: {d.address || 'Apollo / Government General'}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: SOS DISTRESS BROADCASTS */}
+      {activeTab === 'emergency' && (
+        <div className={`p-6 rounded-2xl border space-y-4 ${theme === 'dark' ? 'border-slate-800 bg-slate-900/60' : 'border-slate-200 bg-white'}`}>
+          <div className="pb-3 border-b border-slate-200 dark:border-slate-800">
+            <h3 className="text-base font-bold text-slate-900 dark:text-white">Emergency SOS Distress Broadcast Registry</h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Real-time alerts triggered by citizens requiring immediate emergency intervention</p>
+          </div>
+
+          {sosAlerts.length === 0 ? (
+            <div className="py-12 text-center text-slate-400 text-xs">
+              <CheckCircle2 className="w-10 h-10 mx-auto mb-2 text-emerald-500" />
+              <p>No active SOS alerts. All emergency calls resolved.</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {sosAlerts.map(alert => (
+                <div 
+                  key={alert.id}
+                  className="p-4 rounded-xl border border-red-200 dark:border-red-800 bg-red-50/50 dark:bg-red-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-xs text-red-600 dark:text-red-400 font-mono">{alert.id}</span>
+                      <span className="text-xs font-bold text-slate-900 dark:text-white">{alert.patientName}</span>
+                      <span className="text-[10px] bg-red-200 dark:bg-red-900/60 text-red-800 dark:text-red-200 px-1.5 py-0.2 rounded font-bold">
+                        {alert.bloodGroup}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-600 dark:text-slate-400">
+                      Location: <strong className="text-slate-800 dark:text-slate-200">{alert.location}</strong>
+                    </p>
+                    <p className="text-[11px] text-slate-500 font-mono">
+                      Patient Phone: {alert.patientPhone} · Emergency Line: {alert.emergencyPhone}
+                    </p>
                   </div>
+
+                  <span className="font-mono text-xs text-slate-400 tabular-nums shrink-0">
+                    {new Date(alert.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  </span>
                 </div>
               ))}
             </div>
-            <button onClick={() => setActiveView('main')} className="mt-8 text-blue-600 font-bold flex items-center gap-2">← Back to Dashboard</button>
-          </div>
-        )}
-      </div>
+          )}
+        </div>
+      )}
     </PortalLayout>
   );
 };
